@@ -1,0 +1,285 @@
+<!-- ... existing code ... -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>極簡記帳 — 必需品 & 另外開銷</title>
+
+    <!-- PWA & 類原生全螢幕 Meta 設定 -->
+    <meta name="theme-color" id="meta-theme-color" content="#f8fafc">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="極簡記帳">
+
+    <!-- 動態掛載的 Manifest 與圖示標籤（由下方腳本以 Data URI 注入） -->
+    <link rel="manifest" id="pwa-manifest-link" href="">
+    <link rel="apple-touch-icon" id="apple-touch-icon-link" href="">
+    <link rel="icon" id="favicon-link" type="image/svg+xml" href="">
+
+    <!-- 引入 Tailwind CSS -->
+<!-- ... existing code ... -->
+    <style>
+        * {
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        html, body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            overscroll-behavior-y: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        /* 表單輸入框與備份文字區保留可選取與複製 */
+        input, textarea, select, [contenteditable="true"] {
+            -webkit-user-select: auto;
+            user-select: auto;
+        }
+        /* 支援瀏海／挖孔螢幕與底部手勢條安全區域 */
+        .safe-pt {
+            padding-top: env(safe-area-inset-top, 0px);
+        }
+        .safe-pb {
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        .safe-px {
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+        }
+        .main-bottom-pad {
+            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+        }
+        @media (min-width: 768px) {
+            .main-bottom-pad {
+                padding-bottom: 3rem;
+            }
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+<!-- ... existing code ... -->
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen main-bottom-pad safe-px">
+
+    <!-- 頂部導覽列 (含 Safe Area Top 留白) -->
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 safe-pt">
+        <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+<!-- ... existing code ... -->
+        <!-- ==================== 分頁四：跨手機資料搬家與備份 (Backup & Transfer) ==================== -->
+        <section id="tab-backup" class="hidden space-y-5 fade-in">
+            
+            <!-- PWA App 模式與安裝指南卡片 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/70 dark:border-slate-800 space-y-3.5">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-need-600 dark:text-need-400 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-bold">App 全螢幕模式與安裝</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="pwa-status-text">偵測中...</p>
+                        </div>
+                    </div>
+                    <span id="pwa-status-badge" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">網頁模式</span>
+                </div>
+
+                <!-- Chrome / Edge 一鍵安裝按鈕（僅在觸發 beforeinstallprompt 時顯示） -->
+                <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden w-full py-3 px-4 rounded-xl bg-need-600 hover:bg-need-700 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all">
+                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    安裝「極簡記帳」到桌面／主畫面
+                </button>
+
+                <!-- Safari / 手動安裝提示 -->
+                <div id="pwa-manual-guide" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed space-y-1">
+                    <p><strong>iPhone / iPad (Safari)：</strong>點選瀏覽器「分享」圖示 → 選擇「加入主畫面」，即可開啟無網址列的全螢幕模式。</p>
+                    <p><strong>Android (Chrome)：</strong>點選右上角「⋮」→「加到主畫面」或「安裝應用程式」。</p>
+                </div>
+            </div>
+
+            <!-- 目前本機資料狀態摘要 -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/70 dark:border-slate-800">
+<!-- ... existing code ... -->
+    <!-- 手機／平板底部導覽列 (4個分頁，含毛玻璃與 Safe Area Bottom 留白) -->
+    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800 px-1 safe-pb">
+        <div class="grid grid-cols-4 h-16">
+<!-- ... existing code ... -->
+        function applyTheme(theme) {
+            const html = document.documentElement;
+            const metaThemeColor = document.getElementById('meta-theme-color');
+            if (theme === 'dark') {
+                html.classList.add('dark');
+                if (metaThemeColor) metaThemeColor.setAttribute('content', '#020617');
+            } else {
+                html.classList.remove('dark');
+                if (metaThemeColor) metaThemeColor.setAttribute('content', '#f8fafc');
+            }
+        }
+<!-- ... existing code ... -->
+        // ==================== PWA Manifest、圖示、安裝與離線 Service Worker ====================
+        let deferredInstallPrompt = null;
+
+        function generateAppIconSVG(size) {
+            return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
+                <defs>
+                    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#14b8a6"/>
+                        <stop offset="100%" stop-color="#0f766e"/>
+                    </linearGradient>
+                </defs>
+                <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
+                <circle cx="256" cy="256" r="142" fill="none" stroke="#ffffff" stroke-width="28" stroke-opacity="0.95"/>
+                <path d="M256 156v200M304 206c0-26-21-44-48-44s-48 18-48 44 21 38 48 44 48 18 48 44-21 44-48 44-48-18-48-44" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>`;
+        }
+
+        function initPWAAssets() {
+            const svg192 = generateAppIconSVG(192);
+            const svg512 = generateAppIconSVG(512);
+            const icon192Uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg192);
+            const icon512Uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg512);
+
+            // 設定 Favicon 與 Apple Touch Icon（透過 Canvas 轉 PNG 以確保 iOS 相容性）
+            const faviconLink = document.getElementById('favicon-link');
+            if (faviconLink) faviconLink.href = icon192Uri;
+
+            const appleIconLink = document.getElementById('apple-touch-icon-link');
+            if (appleIconLink) {
+                appleIconLink.href = icon192Uri;
+                try {
+                    const img = new Image();
+                    img.onload = () => {
+                        const c = document.createElement('canvas');
+                        c.width = 180;
+                        c.height = 180;
+                        const ctx = c.getContext('2d');
+                        ctx.drawImage(img, 0, 0, 180, 180);
+                        appleIconLink.href = c.toDataURL('image/png');
+                    };
+                    img.src = icon192Uri;
+                } catch (e) {
+                    // 靜默降級使用 SVG Data URI
+                }
+            }
+
+            // 動態建立並掛載 Web App Manifest
+            const manifest = {
+                name: '極簡記帳 — 必需品 & 另外開銷',
+                short_name: '極簡記帳',
+                description: '無廣告、支援離線與跨機搬家的雙軌記帳工具',
+                start_url: '.',
+                display: 'standalone',
+                orientation: 'portrait',
+                background_color: state.theme === 'dark' ? '#020617' : '#f8fafc',
+                theme_color: state.theme === 'dark' ? '#020617' : '#14b8a6',
+                icons: [
+                    { src: icon192Uri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
+                    { src: icon512Uri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
+                ]
+            };
+
+            const manifestLink = document.getElementById('pwa-manifest-link');
+            if (manifestLink) {
+                const manifestUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+                manifestLink.href = manifestUri;
+            }
+
+            // 偵測是否已於 Standalone 全螢幕模式開啟
+            updatePWAStatusUI();
+
+            // 監聽 Chrome / Edge 的安裝提示事件
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const installBtn = document.getElementById('pwa-install-btn');
+                if (installBtn) installBtn.classList.remove('hidden');
+            });
+
+            window.addEventListener('appinstalled', () => {
+                deferredInstallPrompt = null;
+                const installBtn = document.getElementById('pwa-install-btn');
+                if (installBtn) installBtn.classList.add('hidden');
+                updatePWAStatusUI();
+                showToast('已成功安裝到主畫面！');
+            });
+
+            // 僅在 HTTPS 或 localhost 下嘗試註冊輕量離線 Service Worker（file:// 環境靜默略過）
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+                try {
+                    const swCode = `
+                        const CACHE_NAME = 'minimal-expense-v1';
+                        self.addEventListener('install', (event) => {
+                            self.skipWaiting();
+                        });
+                        self.addEventListener('activate', (event) => {
+                            event.waitUntil(self.clients.claim());
+                        });
+                        self.addEventListener('fetch', (event) => {
+                            if (event.request.method !== 'GET') return;
+                            event.respondWith(
+                                caches.match(event.request).then((cached) => {
+                                    return cached || fetch(event.request).then((resp) => {
+                                        if (resp && resp.status === 200 && resp.type === 'basic') {
+                                            const copy = resp.clone();
+                                            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+                                        }
+                                        return resp;
+                                    }).catch(() => cached);
+                                })
+                            );
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {
+                        // 部分瀏覽器不支援 Blob URL 註冊 SW，靜默降級
+                    });
+                } catch (e) {
+                    // 靜默降級
+                }
+            }
+        }
+
+        function updatePWAStatusUI() {
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const statusText = document.getElementById('pwa-status-text');
+            const badge = document.getElementById('pwa-status-badge');
+            const guide = document.getElementById('pwa-manual-guide');
+            if (!statusText || !badge) return;
+
+            if (isStandalone) {
+                statusText.textContent = '目前正在獨立全螢幕 App 模式下運行';
+                badge.textContent = '全螢幕 App';
+                badge.className = 'shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-need-100 text-need-700 dark:bg-need-900/40 dark:text-need-300';
+                if (guide) guide.classList.add('hidden');
+            } else {
+                statusText.textContent = '加入主畫面即可享有無網址列的全螢幕體驗';
+                badge.textContent = '瀏覽器模式';
+                badge.className = 'shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+                if (guide) guide.classList.remove('hidden');
+            }
+        }
+
+        async function triggerPWAInstall() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            const choice = await deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+                deferredInstallPrompt = null;
+                document.getElementById('pwa-install-btn').classList.add('hidden');
+            }
+        }
+
+        // ==================== 啟動 ====================
+        window.onload = function () {
+            loadState();
+            initPWAAssets();
+            document.getElementById('expense-date').value = getTodayStr();
+            setFormType('need');
+            switchTab('home');
+        };
+    </script>
+</body>
+</html>
