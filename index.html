@@ -1,285 +1,782 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>極簡記帳 — 必需品 & 另外開銷</title>
-
-    <!-- PWA & 類原生全螢幕 Meta 設定 -->
-    <meta name="theme-color" id="meta-theme-color" content="#f8fafc">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="極簡記帳">
-
-    <!-- 動態掛載的 Manifest 與圖示標籤（由下方腳本以 Data URI 注入） -->
-    <link rel="manifest" id="pwa-manifest-link" href="">
-    <link rel="apple-touch-icon" id="apple-touch-icon-link" href="">
-    <link rel="icon" id="favicon-link" type="image/svg+xml" href="">
-
-    <!-- 引入 Tailwind CSS -->
-<!-- ... existing code ... -->
-    <style>
-        * {
-            -webkit-tap-highlight-color: transparent;
-            touch-action: manipulation;
-        }
-        html, body {
-            font-family: 'Inter', 'Noto Sans TC', sans-serif;
-            overscroll-behavior-y: none;
-            -webkit-user-select: none;
-            user-select: none;
-        }
-        /* 表單輸入框與備份文字區保留可選取與複製 */
-        input, textarea, select, [contenteditable="true"] {
-            -webkit-user-select: auto;
-            user-select: auto;
-        }
-        /* 支援瀏海／挖孔螢幕與底部手勢條安全區域 */
-        .safe-pt {
-            padding-top: env(safe-area-inset-top, 0px);
-        }
-        .safe-pb {
-            padding-bottom: env(safe-area-inset-bottom, 0px);
-        }
-        .safe-px {
-            padding-left: env(safe-area-inset-left, 0px);
-            padding-right: env(safe-area-inset-right, 0px);
-        }
-        .main-bottom-pad {
-            padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
-        }
-        @media (min-width: 768px) {
-            .main-bottom-pad {
-                padding-bottom: 3rem;
-            }
-        }
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-<!-- ... existing code ... -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="極簡記帳" />
+  <meta name="theme-color" content="#f4f6f8" id="themeColorMeta" />
+  <title>極簡記帳</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='28' fill='%232563eb'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='56' font-family='system-ui,sans-serif' font-weight='700'%3E%24%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%232563eb'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='white' font-size='84' font-family='system-ui,sans-serif' font-weight='700'%3E%24%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --need: #2563eb;
+      --need-bg: #eff6ff;
+      --want: #ea580c;
+      --want-bg: #fff7ed;
+      --danger: #dc2626;
+      --ok: #059669;
+      --nav-bg: rgba(255, 255, 255, 0.92);
+    }
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+      --need: #60a5fa;
+      --need-bg: #172554;
+      --want: #fb923c;
+      --want-bg: #431407;
+      --danger: #f87171;
+      --ok: #34d399;
+      --nav-bg: rgba(30, 41, 59, 0.92);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Noto Sans TC", sans-serif;
+      touch-action: manipulation;
+    }
+    .app {
+      max-width: 560px; margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(92px + env(safe-area-inset-bottom));
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    header h1 { font-size: 20px; margin: 0; letter-spacing: 0.5px; }
+    .icon-btn {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      border-radius: 10px; padding: 6px 10px; font-size: 14px; cursor: pointer;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px; margin-bottom: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .row { display: flex; gap: 10px; align-items: center; }
+    .between { justify-content: space-between; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .big { font-size: 26px; font-weight: 700; margin: 4px 0; }
+    .seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+      background: var(--bg); padding: 4px; border-radius: 12px; margin-bottom: 12px;
+    }
+    .seg button {
+      border: none; padding: 10px; border-radius: 9px; font-size: 15px;
+      font-weight: 600; cursor: pointer; background: transparent; color: var(--muted);
+    }
+    .seg button.active.need { background: var(--need); color: #fff; }
+    .seg button.active.want { background: var(--want); color: #fff; }
+    .bar {
+      height: 12px; background: var(--border); border-radius: 99px;
+      overflow: hidden; display: flex; margin: 10px 0 6px;
+    }
+    .bar-need { background: var(--need); height: 100%; transition: width 0.25s; }
+    .bar-want { background: var(--want); height: 100%; transition: width 0.25s; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .chip {
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      padding: 7px 12px; border-radius: 99px; font-size: 14px; cursor: pointer;
+    }
+    .chip.selected.need { background: var(--need-bg); border-color: var(--need); color: var(--need); font-weight: 600; }
+    .chip.selected.want { background: var(--want-bg); border-color: var(--want); color: var(--want); font-weight: 600; }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 16px; outline: none; margin-bottom: 10px;
+    }
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer; color: #fff; background: var(--need);
+    }
+    .btn.want { background: var(--want); }
+    .btn.secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: var(--danger); }
+    .btn-sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; width: auto; }
+    .item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .item:last-child { border-bottom: none; }
+    .badge {
+      display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 99px;
+      font-weight: 600; margin-right: 6px;
+    }
+    .badge.need { background: var(--need-bg); color: var(--need); }
+    .badge.want { background: var(--want-bg); color: var(--want); }
+    .amt { font-weight: 700; font-size: 16px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    nav.bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: var(--nav-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+    nav.bottom-nav button {
+      border: none; background: transparent; color: var(--muted);
+      font-size: 12px; padding: 6px 2px; cursor: pointer; font-weight: 600;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    nav.bottom-nav button.active { color: var(--need); }
+    canvas { display: block; margin: 0 auto; max-width: 100%; }
+    .toast {
+      position: fixed; top: calc(14px + env(safe-area-inset-top)); left: 50%;
+      transform: translateX(-50%); background: #111827; color: #fff;
+      padding: 9px 16px; border-radius: 99px; font-size: 14px;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+    .pill-status { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--need-bg); color: var(--need); font-weight: 600; }
+    .month-pick { border: 1px solid var(--border); background: var(--card); color: var(--text); border-radius: 8px; padding: 4px 8px; font-size: 14px; width: auto; margin: 0; }
+    #errBox { display: none; background: #fee2e2; color: #991b1b; padding: 12px; border-radius: 10px; margin-bottom: 12px; font-size: 13px; }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 min-h-screen main-bottom-pad safe-px">
+<body>
+  <div class="app">
+    <div id="errBox"></div>
+    <header>
+      <h1>極簡記帳</h1>
+      <div class="row">
+        <input type="month" id="monthPicker" class="month-pick" />
+        <button class="icon-btn" id="themeBtn" type="button">深淺</button>
+      </div>
+    </header>
 
-    <!-- 頂部導覽列 (含 Safe Area Top 留白) -->
-    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 safe-pt">
-        <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
-<!-- ... existing code ... -->
-        <!-- ==================== 分頁四：跨手機資料搬家與備份 (Backup & Transfer) ==================== -->
-        <section id="tab-backup" class="hidden space-y-5 fade-in">
-            
-            <!-- PWA App 模式與安裝指南卡片 -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/70 dark:border-slate-800 space-y-3.5">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div class="w-10 h-10 rounded-xl bg-teal-50 dark:bg-teal-950/60 text-need-600 dark:text-need-400 flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                            </svg>
-                        </div>
-                        <div>
-                            <h2 class="text-sm font-bold">App 全螢幕模式與安裝</h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="pwa-status-text">偵測中...</p>
-                        </div>
-                    </div>
-                    <span id="pwa-status-badge" class="shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">網頁模式</span>
-                </div>
+    <!-- Tab 1: 記帳 -->
+    <section id="tab-add" class="tab-panel active">
+      <div class="card">
+        <div class="row between">
+          <span class="muted" id="summaryMonthLabel">本月總支出</span>
+          <span class="muted" id="budgetStatus">預算未設定</span>
+        </div>
+        <div class="big" id="totalAmt">NT$ 0</div>
+        <div class="bar">
+          <div class="bar-need" id="barNeed" style="width:0%"></div>
+          <div class="bar-want" id="barWant" style="width:0%"></div>
+        </div>
+        <div class="row between muted">
+          <span id="needSumLabel" style="color:var(--need);font-weight:600;">必需品 NT$ 0</span>
+          <span id="wantSumLabel" style="color:var(--want);font-weight:600;">另外開銷 NT$ 0</span>
+        </div>
+      </div>
 
-                <!-- Chrome / Edge 一鍵安裝按鈕（僅在觸發 beforeinstallprompt 時顯示） -->
-                <button id="pwa-install-btn" onclick="triggerPWAInstall()" class="hidden w-full py-3 px-4 rounded-xl bg-need-600 hover:bg-need-700 active:scale-[0.98] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-all">
-                    <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                    安裝「極簡記帳」到桌面／主畫面
-                </button>
+      <div class="card">
+        <div class="seg">
+          <button type="button" id="typeNeedBtn" class="active need">必需品</button>
+          <button type="button" id="typeWantBtn" class="want">另外開銷</button>
+        </div>
 
-                <!-- Safari / 手動安裝提示 -->
-                <div id="pwa-manual-guide" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed space-y-1">
-                    <p><strong>iPhone / iPad (Safari)：</strong>點選瀏覽器「分享」圖示 → 選擇「加入主畫面」，即可開啟無網址列的全螢幕模式。</p>
-                    <p><strong>Android (Chrome)：</strong>點選右上角「⋮」→「加到主畫面」或「安裝應用程式」。</p>
-                </div>
-            </div>
+        <label>選擇分類</label>
+        <div class="chips" id="catChips"></div>
 
-            <!-- 目前本機資料狀態摘要 -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200/70 dark:border-slate-800">
-<!-- ... existing code ... -->
-    <!-- 手機／平板底部導覽列 (4個分頁，含毛玻璃與 Safe Area Bottom 留白) -->
-    <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-t border-slate-200/80 dark:border-slate-800 px-1 safe-pb">
-        <div class="grid grid-cols-4 h-16">
-<!-- ... existing code ... -->
-        function applyTheme(theme) {
-            const html = document.documentElement;
-            const metaThemeColor = document.getElementById('meta-theme-color');
-            if (theme === 'dark') {
-                html.classList.add('dark');
-                if (metaThemeColor) metaThemeColor.setAttribute('content', '#020617');
-            } else {
-                html.classList.remove('dark');
-                if (metaThemeColor) metaThemeColor.setAttribute('content', '#f8fafc');
-            }
+        <div class="row">
+          <div style="flex:1.2;">
+            <label for="amtInput">金額 (NT$)</label>
+            <input type="number" id="amtInput" inputmode="numeric" placeholder="例如 120" min="1" />
+          </div>
+          <div style="flex:1;">
+            <label for="dateInput">日期</label>
+            <input type="date" id="dateInput" />
+          </div>
+        </div>
+
+        <label for="noteInput">備註（選填）</label>
+        <input type="text" id="noteInput" placeholder="例如 午餐便當、悠遊卡加值" />
+
+        <button type="button" class="btn" id="saveTxBtn">儲存紀錄</button>
+      </div>
+    </section>
+
+    <!-- Tab 2: 明細與統計 -->
+    <section id="tab-list" class="tab-panel">
+      <div class="card">
+        <div class="row between" style="margin-bottom:8px;">
+          <strong>本月分類占比</strong>
+          <select id="filterType" style="width:auto;margin:0;padding:4px 8px;font-size:13px;">
+            <option value="all">全部類別</option>
+            <option value="need">只看必需品</option>
+            <option value="want">只看另外開銷</option>
+          </select>
+        </div>
+        <canvas id="pieCanvas" width="220" height="220"></canvas>
+        <div id="legendBox" class="muted" style="margin-top:10px;"></div>
+      </div>
+
+      <div class="card">
+        <div class="row between" style="margin-bottom:6px;">
+          <strong>本月消費明細</strong>
+          <span class="muted" id="txCount">0 筆</span>
+        </div>
+        <div id="txList"></div>
+      </div>
+    </section>
+
+    <!-- Tab 3: 訂閱管理 -->
+    <section id="tab-sub" class="tab-panel">
+      <div class="card">
+        <div class="row between">
+          <span class="muted">固定訂閱月均攤提</span>
+          <span class="muted" id="subYearlyLabel">年花費 NT$ 0</span>
+        </div>
+        <div class="big" id="subMonthlyAmt">NT$ 0 / 月</div>
+      </div>
+
+      <div class="card">
+        <strong style="display:block;margin-bottom:10px;">新增固定訂閱</strong>
+        <div class="row">
+          <div style="flex:1.4;">
+            <label for="subName">服務名稱</label>
+            <input type="text" id="subName" placeholder="例如 Netflix、iCloud" />
+          </div>
+          <div style="flex:1;">
+            <label for="subAmt">金額 (NT$)</label>
+            <input type="number" id="subAmt" inputmode="numeric" placeholder="390" />
+          </div>
+        </div>
+        <div class="row">
+          <div style="flex:1;">
+            <label for="subCycle">週期</label>
+            <select id="subCycle">
+              <option value="month">月繳</option>
+              <option value="year">年繳</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label for="subType">歸類</label>
+            <select id="subType">
+              <option value="need">必需品</option>
+              <option value="want">另外開銷</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="btn" id="addSubBtn">加入訂閱清單</button>
+      </div>
+
+      <div class="card">
+        <strong style="display:block;margin-bottom:6px;">目前訂閱項目</strong>
+        <div id="subList"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: 備份搬家與設定 -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <div class="row between">
+          <strong>顯示模式</strong>
+          <span class="pill-status" id="modeBadge">瀏覽器分頁</span>
+        </div>
+        <p class="muted" style="margin:8px 0 0;">
+          在 Safari 或 Chrome 將本頁「加到主畫面」後開啟，這裡會顯示為全螢幕 App。
+        </p>
+      </div>
+
+      <div class="card">
+        <strong style="display:block;margin-bottom:8px;">每月總預算設定</strong>
+        <div class="row">
+          <input type="number" id="budgetInput" inputmode="numeric" placeholder="例如 8000" style="margin:0;flex:1;" />
+          <button type="button" class="btn btn-sm" id="saveBudgetBtn">儲存</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="display:block;margin-bottom:8px;">新增自訂分類</strong>
+        <div class="row">
+          <select id="newCatType" style="width:120px;margin:0;">
+            <option value="need">必需品</option>
+            <option value="want">另外開銷</option>
+          </select>
+          <input type="text" id="newCatName" placeholder="例如 咖啡、健身" style="margin:0;flex:1;" />
+          <button type="button" class="btn btn-sm" id="addCatBtn">新增</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <strong style="display:block;margin-bottom:8px;">換手機備份與搬家</strong>
+        <div class="row" style="margin-bottom:8px;">
+          <button type="button" class="btn secondary" id="exportJsonBtn">匯出 JSON 備份</button>
+          <button type="button" class="btn secondary" id="exportCsvBtn">匯出 CSV 表格</button>
+        </div>
+        <label for="importJsonFile" class="muted">從備份檔還原 (.json)</label>
+        <input type="file" id="importJsonFile" accept=".json,application/json" />
+        <label for="backupText" class="muted">或使用純文字備份代碼搬家</label>
+        <textarea id="backupText" rows="3" placeholder="點擊下方「產生代碼」或貼上舊手機的代碼"></textarea>
+        <div class="row">
+          <button type="button" class="btn secondary" id="copyCodeBtn">產生並複製代碼</button>
+          <button type="button" class="btn" id="restoreCodeBtn">從代碼還原</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <button type="button" class="btn danger" id="resetAllBtn">清空所有資料</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button type="button" data-tab="add" class="active"><span>＋</span><span>記帳</span></button>
+    <button type="button" data-tab="list"><span>📊</span><span>明細</span></button>
+    <button type="button" data-tab="sub"><span>🔄</span><span>訂閱</span></button>
+    <button type="button" data-tab="settings"><span>⚙️</span><span>設定</span></button>
+  </nav>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    window.addEventListener("error", function (e) {
+      var box = document.getElementById("errBox");
+      if (box) {
+        box.style.display = "block";
+        box.textContent = "載入發生錯誤：" + (e.message || "未知錯誤");
+      }
+    });
+
+    (function () {
+      var STORE_KEY = "minimal_expense_v2";
+      var DEFAULT_DATA = {
+        budget: 8000,
+        dark: false,
+        categories: {
+          need: ["餐費", "交通費", "日用品", "房租水電", "電信費"],
+          want: ["訂閱費", "飲料零食", "娛樂", "購物", "其他"]
+        },
+        transactions: [],
+        subscriptions: [
+          { id: "s1", name: "iCloud+", amount: 30, cycle: "month", type: "need" }
+        ]
+      };
+
+      function loadData() {
+        try {
+          var raw = localStorage.getItem(STORE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_DATA));
+          var parsed = JSON.parse(raw);
+          return {
+            budget: Number(parsed.budget) || 0,
+            dark: !!parsed.dark,
+            categories: parsed.categories && Array.isArray(parsed.categories.need) && Array.isArray(parsed.categories.want)
+              ? parsed.categories : JSON.parse(JSON.stringify(DEFAULT_DATA.categories)),
+            transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
+            subscriptions: Array.isArray(parsed.subscriptions) ? parsed.subscriptions : []
+          };
+        } catch (err) {
+          return JSON.parse(JSON.stringify(DEFAULT_DATA));
         }
-<!-- ... existing code ... -->
-        // ==================== PWA Manifest、圖示、安裝與離線 Service Worker ====================
-        let deferredInstallPrompt = null;
+      }
 
-        function generateAppIconSVG(size) {
-            return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
-                <defs>
-                    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#14b8a6"/>
-                        <stop offset="100%" stop-color="#0f766e"/>
-                    </linearGradient>
-                </defs>
-                <rect width="512" height="512" rx="112" fill="url(#bgGrad)"/>
-                <circle cx="256" cy="256" r="142" fill="none" stroke="#ffffff" stroke-width="28" stroke-opacity="0.95"/>
-                <path d="M256 156v200M304 206c0-26-21-44-48-44s-48 18-48 44 21 38 48 44 48 18 48 44-21 44-48 44-48-18-48-44" fill="none" stroke="#ffffff" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>`;
+      var state = loadData();
+      var currentType = "need";
+      var selectedCat = state.categories.need[0] || "餐費";
+
+      function saveData() {
+        try {
+          localStorage.setItem(STORE_KEY, JSON.stringify(state));
+        } catch (err) {
+          showToast("儲存空間已滿或被瀏覽器限制");
         }
+      }
 
-        function initPWAAssets() {
-            const svg192 = generateAppIconSVG(192);
-            const svg512 = generateAppIconSVG(512);
-            const icon192Uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg192);
-            const icon512Uri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg512);
+      function showToast(msg) {
+        var el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(function () { el.classList.remove("show"); }, 1800);
+      }
 
-            // 設定 Favicon 與 Apple Touch Icon（透過 Canvas 轉 PNG 以確保 iOS 相容性）
-            const faviconLink = document.getElementById('favicon-link');
-            if (faviconLink) faviconLink.href = icon192Uri;
+      function todayStr() {
+        var d = new Date();
+        var m = String(d.getMonth() + 1).padStart(2, "0");
+        var day = String(d.getDate()).padStart(2, "0");
+        return d.getFullYear() + "-" + m + "-" + day;
+      }
 
-            const appleIconLink = document.getElementById('apple-touch-icon-link');
-            if (appleIconLink) {
-                appleIconLink.href = icon192Uri;
-                try {
-                    const img = new Image();
-                    img.onload = () => {
-                        const c = document.createElement('canvas');
-                        c.width = 180;
-                        c.height = 180;
-                        const ctx = c.getContext('2d');
-                        ctx.drawImage(img, 0, 0, 180, 180);
-                        appleIconLink.href = c.toDataURL('image/png');
-                    };
-                    img.src = icon192Uri;
-                } catch (e) {
-                    // 靜默降級使用 SVG Data URI
-                }
-            }
+      function fmt(n) {
+        return "NT$ " + Math.round(Number(n) || 0).toLocaleString("zh-TW");
+      }
 
-            // 動態建立並掛載 Web App Manifest
-            const manifest = {
-                name: '極簡記帳 — 必需品 & 另外開銷',
-                short_name: '極簡記帳',
-                description: '無廣告、支援離線與跨機搬家的雙軌記帳工具',
-                start_url: '.',
-                display: 'standalone',
-                orientation: 'portrait',
-                background_color: state.theme === 'dark' ? '#020617' : '#f8fafc',
-                theme_color: state.theme === 'dark' ? '#020617' : '#14b8a6',
-                icons: [
-                    { src: icon192Uri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any maskable' },
-                    { src: icon512Uri, sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' }
-                ]
+      function applyTheme() {
+        document.body.classList.toggle("dark", !!state.dark);
+        var meta = document.getElementById("themeColorMeta");
+        if (meta) meta.setAttribute("content", state.dark ? "#0f172a" : "#f4f6f8");
+      }
+
+      function renderCats() {
+        var box = document.getElementById("catChips");
+        var list = state.categories[currentType] || [];
+        if (list.indexOf(selectedCat) === -1) selectedCat = list[0] || "其他";
+        box.innerHTML = "";
+        list.forEach(function (cat) {
+          var b = document.createElement("button");
+          b.type = "button";
+          b.className = "chip" + (cat === selectedCat ? " selected " + currentType : "");
+          b.textContent = cat;
+          b.onclick = function () { selectedCat = cat; renderCats(); };
+          box.appendChild(b);
+        });
+      }
+
+      function getMonthTx() {
+        var ym = document.getElementById("monthPicker").value;
+        return state.transactions.filter(function (t) {
+          return (t.date || "").slice(0, 7) === ym;
+        });
+      }
+
+      function renderSummary() {
+        var list = getMonthTx();
+        var needSum = 0, wantSum = 0;
+        list.forEach(function (t) {
+          if (t.type === "need") needSum += Number(t.amount) || 0;
+          else wantSum += Number(t.amount) || 0;
+        });
+        var total = needSum + wantSum;
+        document.getElementById("totalAmt").textContent = fmt(total);
+        document.getElementById("needSumLabel").textContent = "必需品 " + fmt(needSum);
+        document.getElementById("wantSumLabel").textContent = "另外開銷 " + fmt(wantSum);
+
+        var denom = state.budget > 0 ? Math.max(state.budget, total) : (total || 1);
+        document.getElementById("barNeed").style.width = Math.min(100, (needSum / denom) * 100) + "%";
+        document.getElementById("barWant").style.width = Math.min(100, (wantSum / denom) * 100) + "%";
+
+        var st = document.getElementById("budgetStatus");
+        if (state.budget > 0) {
+          var remain = state.budget - total;
+          st.textContent = remain >= 0 ? "預算剩 " + fmt(remain) : "超支 " + fmt(-remain);
+          st.style.color = remain >= 0 ? "var(--ok)" : "var(--danger)";
+        } else {
+          st.textContent = "尚未設定預算";
+          st.style.color = "var(--muted)";
+        }
+      }
+
+      function renderList() {
+        var filter = document.getElementById("filterType").value;
+        var list = getMonthTx().filter(function (t) {
+          return filter === "all" || t.type === filter;
+        }).sort(function (a, b) {
+          return (b.date || "").localeCompare(a.date || "") || (b.id > a.id ? 1 : -1);
+        });
+
+        document.getElementById("txCount").textContent = list.length + " 筆";
+        var box = document.getElementById("txList");
+        box.innerHTML = "";
+        if (!list.length) {
+          box.innerHTML = '<div class="muted" style="padding:12px 0;text-align:center;">這個月目前沒有紀錄</div>';
+        } else {
+          list.forEach(function (t) {
+            var row = document.createElement("div");
+            row.className = "item";
+            var left = document.createElement("div");
+            var badge = document.createElement("span");
+            badge.className = "badge " + t.type;
+            badge.textContent = t.type === "need" ? "必需" : "另外";
+            var title = document.createElement("strong");
+            title.textContent = t.category + (t.note ? " · " + t.note : "");
+            var sub = document.createElement("div");
+            sub.className = "muted";
+            sub.textContent = t.date;
+            left.appendChild(badge);
+            left.appendChild(title);
+            left.appendChild(sub);
+
+            var right = document.createElement("div");
+            right.className = "row";
+            var amt = document.createElement("span");
+            amt.className = "amt";
+            amt.textContent = fmt(t.amount);
+            var del = document.createElement("button");
+            del.type = "button";
+            del.className = "icon-btn";
+            del.textContent = "刪";
+            del.onclick = function () {
+              state.transactions = state.transactions.filter(function (x) { return x.id !== t.id; });
+              saveData(); renderAll(); showToast("已刪除");
             };
+            right.appendChild(amt);
+            right.appendChild(del);
+            row.appendChild(left);
+            row.appendChild(right);
+            box.appendChild(row);
+          });
+        }
+        renderPie(list);
+      }
 
-            const manifestLink = document.getElementById('pwa-manifest-link');
-            if (manifestLink) {
-                const manifestUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
-                manifestLink.href = manifestUri;
-            }
+      function renderPie(list) {
+        var canvas = document.getElementById("pieCanvas");
+        var ctx = canvas.getContext("2d");
+        var w = canvas.width, h = canvas.height, r = 90;
+        ctx.clearRect(0, 0, w, h);
 
-            // 偵測是否已於 Standalone 全螢幕模式開啟
-            updatePWAStatusUI();
+        var map = {};
+        var total = 0;
+        list.forEach(function (t) {
+          var v = Number(t.amount) || 0;
+          map[t.category] = (map[t.category] || 0) + v;
+          total += v;
+        });
 
-            // 監聽 Chrome / Edge 的安裝提示事件
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault();
-                deferredInstallPrompt = e;
-                const installBtn = document.getElementById('pwa-install-btn');
-                if (installBtn) installBtn.classList.remove('hidden');
+        var legend = document.getElementById("legendBox");
+        if (!total) {
+          ctx.beginPath();
+          ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+          ctx.fillStyle = state.dark ? "#334155" : "#e5e7eb";
+          ctx.fill();
+          legend.textContent = "尚無消費資料";
+          return;
+        }
+
+        var colors = ["#2563eb", "#ea580c", "#10b981", "#8b5cf6", "#f59e0b", "#ec4899", "#06b6d4", "#64748b"];
+        var entries = Object.keys(map).map(function (k) { return { name: k, val: map[k] }; })
+          .sort(function (a, b) { return b.val - a.val; });
+
+        var start = -Math.PI / 2;
+        legend.innerHTML = "";
+        entries.forEach(function (e, i) {
+          var slice = (e.val / total) * Math.PI * 2;
+          var c = colors[i % colors.length];
+          ctx.beginPath();
+          ctx.moveTo(w / 2, h / 2);
+          ctx.arc(w / 2, h / 2, r, start, start + slice);
+          ctx.closePath();
+          ctx.fillStyle = c;
+          ctx.fill();
+          start += slice;
+
+          var line = document.createElement("div");
+          line.style.cssText = "display:flex;justify-content:space-between;margin:3px 0;";
+          line.innerHTML = '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + c + ';margin-right:6px;"></span>' + e.name + '</span><strong>' + fmt(e.val) + ' (' + Math.round((e.val / total) * 100) + '%)</strong>';
+          legend.appendChild(line);
+        });
+      }
+
+      function renderSubs() {
+        var monthly = 0;
+        var box = document.getElementById("subList");
+        box.innerHTML = "";
+        if (!state.subscriptions.length) {
+          box.innerHTML = '<div class="muted" style="padding:10px 0;text-align:center;">目前沒有訂閱項目</div>';
+        }
+        state.subscriptions.forEach(function (s) {
+          var m = s.cycle === "year" ? (Number(s.amount) || 0) / 12 : (Number(s.amount) || 0);
+          monthly += m;
+
+          var row = document.createElement("div");
+          row.className = "item";
+          var left = document.createElement("div");
+          left.innerHTML = '<span class="badge ' + s.type + '">' + (s.type === "need" ? "必需" : "另外") + '</span><strong>' + s.name + '</strong><div class="muted">' + fmt(s.amount) + ' / ' + (s.cycle === "year" ? "年" : "月") + '（約 ' + fmt(m) + '/月）</div>';
+          var right = document.createElement("div");
+          right.className = "row";
+          var logBtn = document.createElement("button");
+          logBtn.type = "button";
+          logBtn.className = "btn btn-sm secondary";
+          logBtn.textContent = "記帳";
+          logBtn.onclick = function () {
+            state.transactions.push({
+              id: "t" + Date.now() + Math.random().toString(16).slice(2, 6),
+              type: s.type, category: "訂閱費", amount: Number(s.amount) || 0,
+              date: todayStr(), note: s.name + (s.cycle === "year" ? "(年繳)" : "(月繳)")
             });
+            saveData(); renderAll(); showToast("已記到本月開銷");
+          };
+          var delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "icon-btn";
+          delBtn.textContent = "刪";
+          delBtn.onclick = function () {
+            state.subscriptions = state.subscriptions.filter(function (x) { return x.id !== s.id; });
+            saveData(); renderSubs(); showToast("已移除訂閱");
+          };
+          right.appendChild(logBtn);
+          right.appendChild(delBtn);
+          row.appendChild(left);
+          row.appendChild(right);
+          box.appendChild(row);
+        });
+        document.getElementById("subMonthlyAmt").textContent = fmt(monthly) + " / 月";
+        document.getElementById("subYearlyLabel").textContent = "年花費 " + fmt(monthly * 12);
+      }
 
-            window.addEventListener('appinstalled', () => {
-                deferredInstallPrompt = null;
-                const installBtn = document.getElementById('pwa-install-btn');
-                if (installBtn) installBtn.classList.add('hidden');
-                updatePWAStatusUI();
-                showToast('已成功安裝到主畫面！');
-            });
+      function renderAll() {
+        applyTheme();
+        renderCats();
+        renderSummary();
+        renderList();
+        renderSubs();
+        document.getElementById("budgetInput").value = state.budget || "";
+        var isStandalone = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        document.getElementById("modeBadge").textContent = isStandalone ? "全螢幕 App" : "瀏覽器分頁";
+      }
 
-            // 僅在 HTTPS 或 localhost 下嘗試註冊輕量離線 Service Worker（file:// 環境靜默略過）
-            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-                try {
-                    const swCode = `
-                        const CACHE_NAME = 'minimal-expense-v1';
-                        self.addEventListener('install', (event) => {
-                            self.skipWaiting();
-                        });
-                        self.addEventListener('activate', (event) => {
-                            event.waitUntil(self.clients.claim());
-                        });
-                        self.addEventListener('fetch', (event) => {
-                            if (event.request.method !== 'GET') return;
-                            event.respondWith(
-                                caches.match(event.request).then((cached) => {
-                                    return cached || fetch(event.request).then((resp) => {
-                                        if (resp && resp.status === 200 && resp.type === 'basic') {
-                                            const copy = resp.clone();
-                                            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-                                        }
-                                        return resp;
-                                    }).catch(() => cached);
-                                })
-                            );
-                        });
-                    `;
-                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
-                    const swUrl = URL.createObjectURL(swBlob);
-                    navigator.serviceWorker.register(swUrl).catch(() => {
-                        // 部分瀏覽器不支援 Blob URL 註冊 SW，靜默降級
-                    });
-                } catch (e) {
-                    // 靜默降級
-                }
-            }
+      // Bindings
+      document.getElementById("monthPicker").value = todayStr().slice(0, 7);
+      document.getElementById("dateInput").value = todayStr();
+
+      document.getElementById("monthPicker").onchange = renderAll;
+      document.getElementById("filterType").onchange = renderList;
+      document.getElementById("themeBtn").onclick = function () {
+        state.dark = !state.dark; saveData(); applyTheme();
+      };
+
+      document.getElementById("typeNeedBtn").onclick = function () {
+        currentType = "need";
+        this.classList.add("active");
+        document.getElementById("typeWantBtn").classList.remove("active");
+        document.getElementById("saveTxBtn").classList.remove("want");
+        selectedCat = state.categories.need[0] || "餐費";
+        renderCats();
+      };
+      document.getElementById("typeWantBtn").onclick = function () {
+        currentType = "want";
+        this.classList.add("active");
+        document.getElementById("typeNeedBtn").classList.remove("active");
+        document.getElementById("saveTxBtn").classList.add("want");
+        selectedCat = state.categories.want[0] || "其他";
+        renderCats();
+      };
+
+      document.getElementById("saveTxBtn").onclick = function () {
+        var amt = Number(document.getElementById("amtInput").value);
+        if (!amt || amt <= 0) { showToast("請輸入大於 0 的金額"); return; }
+        var date = document.getElementById("dateInput").value || todayStr();
+        var note = document.getElementById("noteInput").value.trim();
+        state.transactions.push({
+          id: "t" + Date.now() + Math.random().toString(16).slice(2, 6),
+          type: currentType, category: selectedCat, amount: amt, date: date, note: note
+        });
+        document.getElementById("amtInput").value = "";
+        document.getElementById("noteInput").value = "";
+        saveData(); renderAll(); showToast("已儲存紀錄");
+      };
+
+      document.getElementById("addSubBtn").onclick = function () {
+        var name = document.getElementById("subName").value.trim();
+        var amt = Number(document.getElementById("subAmt").value);
+        if (!name || !amt || amt <= 0) { showToast("請填寫名稱與金額"); return; }
+        state.subscriptions.push({
+          id: "s" + Date.now(), name: name, amount: amt,
+          cycle: document.getElementById("subCycle").value,
+          type: document.getElementById("subType").value
+        });
+        document.getElementById("subName").value = "";
+        document.getElementById("subAmt").value = "";
+        saveData(); renderSubs(); showToast("已新增訂閱");
+      };
+
+      document.getElementById("saveBudgetBtn").onclick = function () {
+        state.budget = Math.max(0, Number(document.getElementById("budgetInput").value) || 0);
+        saveData(); renderSummary(); showToast("預算已更新");
+      };
+
+      document.getElementById("addCatBtn").onclick = function () {
+        var t = document.getElementById("newCatType").value;
+        var n = document.getElementById("newCatName").value.trim();
+        if (!n) return;
+        if (state.categories[t].indexOf(n) === -1) {
+          state.categories[t].push(n);
+          saveData(); renderCats(); showToast("已新增分類：" + n);
         }
+        document.getElementById("newCatName").value = "";
+      };
 
-        function updatePWAStatusUI() {
-            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-            const statusText = document.getElementById('pwa-status-text');
-            const badge = document.getElementById('pwa-status-badge');
-            const guide = document.getElementById('pwa-manual-guide');
-            if (!statusText || !badge) return;
+      document.getElementById("exportJsonBtn").onclick = function () {
+        var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "expense_backup_" + todayStr() + ".json";
+        a.click();
+        showToast("已匯出 JSON 備份");
+      };
 
-            if (isStandalone) {
-                statusText.textContent = '目前正在獨立全螢幕 App 模式下運行';
-                badge.textContent = '全螢幕 App';
-                badge.className = 'shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-need-100 text-need-700 dark:bg-need-900/40 dark:text-need-300';
-                if (guide) guide.classList.add('hidden');
-            } else {
-                statusText.textContent = '加入主畫面即可享有無網址列的全螢幕體驗';
-                badge.textContent = '瀏覽器模式';
-                badge.className = 'shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
-                if (guide) guide.classList.remove('hidden');
-            }
-        }
+      document.getElementById("exportCsvBtn").onclick = function () {
+        var rows = [["日期", "屬性", "分類", "金額", "備註"]];
+        state.transactions.forEach(function (t) {
+          rows.push([t.date, t.type === "need" ? "必需品" : "另外開銷", t.category, t.amount, (t.note || "").replace(/"/g, '""')]);
+        });
+        var csv = "\uFEFF" + rows.map(function (r) { return r.map(function (c) { return '"' + c + '"'; }).join(","); }).join("\n");
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        a.download = "expense_" + todayStr() + ".csv";
+        a.click();
+        showToast("已匯出 CSV 表格");
+      };
 
-        async function triggerPWAInstall() {
-            if (!deferredInstallPrompt) return;
-            deferredInstallPrompt.prompt();
-            const choice = await deferredInstallPrompt.userChoice;
-            if (choice && choice.outcome === 'accepted') {
-                deferredInstallPrompt = null;
-                document.getElementById('pwa-install-btn').classList.add('hidden');
-            }
-        }
-
-        // ==================== 啟動 ====================
-        window.onload = function () {
-            loadState();
-            initPWAAssets();
-            document.getElementById('expense-date').value = getTodayStr();
-            setFormType('need');
-            switchTab('home');
+      function applyBackupObject(obj) {
+        if (!obj || !Array.isArray(obj.transactions)) throw new Error("格式不正確");
+        state = {
+          budget: Number(obj.budget) || 0,
+          dark: !!obj.dark,
+          categories: obj.categories && Array.isArray(obj.categories.need) ? obj.categories : DEFAULT_DATA.categories,
+          transactions: obj.transactions,
+          subscriptions: Array.isArray(obj.subscriptions) ? obj.subscriptions : []
         };
-    </script>
+        saveData(); renderAll();
+        showToast("已成功還原 " + state.transactions.length + " 筆紀錄");
+      }
+
+      document.getElementById("importJsonFile").onchange = function (e) {
+        var file = e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          try { applyBackupObject(JSON.parse(reader.result)); }
+          catch (err) { showToast("備份檔格式錯誤"); }
+        };
+        reader.readAsText(file);
+        e.target.value = "";
+      };
+
+      document.getElementById("copyCodeBtn").onclick = function () {
+        var text = JSON.stringify(state);
+        document.getElementById("backupText").value = text;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(function () { showToast("已複製備份代碼"); }, function () { showToast("已產生代碼，請手動全選複製"); });
+        } else {
+          showToast("已產生代碼，請手動全選複製");
+        }
+      };
+
+      document.getElementById("restoreCodeBtn").onclick = function () {
+        var text = document.getElementById("backupText").value.trim();
+        if (!text) { showToast("請先貼上備份代碼"); return; }
+        try { applyBackupObject(JSON.parse(text)); }
+        catch (err) { showToast("代碼格式錯誤"); }
+      };
+
+      document.getElementById("resetAllBtn").onclick = function () {
+        if (!confirm("確定要清空所有記帳與訂閱資料嗎？")) return;
+        state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+        saveData(); renderAll(); showToast("已清空資料");
+      };
+
+      document.querySelectorAll("nav.bottom-nav button").forEach(function (btn) {
+        btn.onclick = function () {
+          document.querySelectorAll("nav.bottom-nav button").forEach(function (b) { b.classList.remove("active"); });
+          document.querySelectorAll(".tab-panel").forEach(function (p) { p.classList.remove("active"); });
+          btn.classList.add("active");
+          document.getElementById("tab-" + btn.getAttribute("data-tab")).classList.add("active");
+          if (btn.getAttribute("data-tab") === "list") renderList();
+        };
+      });
+
+      renderAll();
+    })();
+  </script>
 </body>
 </html>
